@@ -41,7 +41,7 @@ export default function AppRoutes(props: AppRoutesProps) {
     <Route element={<AppLayout me={me} match={match} onCloseMatch={onCloseMatch} unread={chats.conversations.reduce((sum, chat) => sum + chat.unreadCount, 0)} />}>
       <Route index element={people.loading ? <section className="page"><PageState title="Загружаем анкеты…" /></section> : people.error ? <section className="page"><PageState title="Не удалось загрузить анкеты" message={people.error} retry={people.reload} /></section> : <>
         {likeError && <p className="api-error" role="alert">{likeError}</p>}
-        <FeedPage users={people.users.filter((user) => !people.liked.includes(user.id))} selectedUserId={feedUserId} onSelectUser={onSelectUser} onLike={onLike} onSkip={(user) => { void onSkip(user) }} busy={liking} onRefresh={people.reload} profileIncomplete={!me.bio || me.age === null} hasMore={people.hasMore} loadingMore={people.loadingMore} loadMoreError={people.loadMoreError} onLoadMore={people.loadMore} />
+        <FeedPage users={people.users.filter((user) => !people.liked.includes(user.id))} selectedUserId={feedUserId} onSelectUser={onSelectUser} onLike={onLike} onSkip={(user) => { void onSkip(user) }} busy={liking} onRefresh={people.reload} profileIncomplete={me.onboardingCompleted === false || (me.missingFields?.length ?? 0) > 0 || !me.bio || me.age === null} hasMore={people.hasMore} loadingMore={people.loadingMore} loadMoreError={people.loadMoreError} onLoadMore={people.loadMore} />
       </>} />
       <Route path="profile/:id" element={<ProfileRoute {...props} />} />
       <Route path="chats" element={<ChatsPage chats={chats} users={people.users} />} />

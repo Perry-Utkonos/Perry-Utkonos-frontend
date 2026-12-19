@@ -232,7 +232,7 @@ function mapAuth(result: GatewayAuthResult): AuthResponse {
     user: {
       id: result.user.id,
       username: result.user.username,
-      email: '',
+      email: result.user.email ?? '',
       displayName: result.user.username,
       avatarUrl: null,
       lastSeenAt: null,
@@ -261,7 +261,13 @@ export function mapProfileCard(card: GatewayProfileCard): ProfileDto {
 }
 
 function mapMyProfile(my: GatewayMyProfile): ProfileDto {
-  return { ...mapProfileCard(my.card), birthDate: my.birthDate ?? null }
+  return {
+    ...mapProfileCard(my.card),
+    birthDate: my.birthDate ?? null,
+    visible: my.visible ?? false,
+    onboardingCompleted: my.onboardingCompleted ?? true,
+    missingFields: my.missingFields ?? [],
+  }
 }
 
 export function mapGatewayMessage(raw: GatewayMessage): MessageDto {
@@ -423,6 +429,7 @@ export class ApiClient {
     const payload = {
       username: body.username,
       password: body.password,
+      email: body.email.trim(),
       birthDate: body.birthDate || null,
       birthTime: body.birthTime || null,
       birthCity: body.birthCity || null,

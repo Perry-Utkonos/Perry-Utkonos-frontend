@@ -32,7 +32,7 @@ test('real backend: auth, profiles, compatibility, mutual likes, gateway chat an
   await t.test('register, login and refresh rotate real tokens and reject a reused refresh token', async () => {
     for (const [index, name] of ['alice', 'bob', 'mallory'].entries()) {
       const result = await clients[index].register({
-        username: `${name}_${suffix}`, password,
+        username: `${name}_${suffix}`, password, email: `${name}_${suffix}@example.test`,
         displayName: name, birthDate: index === 0 ? '2000-05-10' : '1999-03-12',
       })
       assert.match(result.user.id, /^[0-9a-f-]{36}$/)
@@ -51,12 +51,15 @@ test('real backend: auth, profiles, compatibility, mutual likes, gateway chat an
   })
 
   await t.test('profiles, birth dates, feed and compatibility work through the gateway', async () => {
-    const profile = { displayName: 'Alice Integration', birthDate: '1997-05-10', city: 'Казань', bio: 'Проверка реального API', interests: ['Книги'], sign: 'Телец', photos: [], goals: ['Общение'], gender: null, avatarUrl: null }
+    const profile = { displayName: 'Alice Integration', city: 'Казань', bio: 'Проверка реального API', interests: ['Книги'], sign: 'Телец', photos: ['/images/mila-portrait.jpg'], goals: ['Общение'], gender: 'female', avatarUrl: '/images/mila-portrait.jpg', visible: true }
     await alice.updateMe(profile)
+    await bob.updateMe({ displayName: 'Bob Integration', city: 'Москва', bio: 'Вторая анкета', interests: ['Музыка'], sign: 'Лев', photos: ['/images/leo-portrait.jpg'], goals: ['Общение'], gender: 'male', avatarUrl: '/images/leo-portrait.jpg', visible: true })
     const saved = await alice.getMe()
     assert.equal(saved.city, profile.city)
     assert.equal(saved.bio, profile.bio)
-    assert.equal(saved.birthDate, '1997-05-10')
+    assert.equal(saved.birthDate, '2000-05-10')
+    assert.equal(saved.visible, true)
+    assert.equal(saved.onboardingCompleted, true)
     assert.deepEqual(saved.interests, profile.interests)
     const feed = await alice.profiles()
     assert.ok(feed.some((user) => user.id === bobId))
@@ -103,5 +106,13 @@ test('real backend: auth, profiles, compatibility, mutual likes, gateway chat an
     assert.ok(reading.cards.length >= 2)
     assert.ok(reading.interpretation.length > 10)
     assert.equal(reading.generatedByAi, false)
+  })
+
+  await t.test('recommendations for matches include the compatibility score', async () => {
+    const recommendations = await alice.recommendations()
+    const forBob = recommendations.find((item) => item.targetUserId === bobId)
+    assert.ok(forBob, 'recommendation for the matched peer should exist')
+    assert.ok(forBob.score >= 0 && forBob.score <= 100)
+    assert.match(forBob.reason, /Совместимость пары:/)
   })
 })

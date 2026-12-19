@@ -15,6 +15,9 @@ export function toUser(profile: ProfileDto | AccountDto): User {
     age: full?.age ?? null, city: full?.city || '', bio: full?.bio || '', interests: full?.interests || [],
     sign: full?.sign || '', compatibility: null, photos: photos.length ? [...new Set(photos)] : [avatarPlaceholder],
     goals: full?.goals || [],
+    visible: full?.visible,
+    onboardingCompleted: full?.onboardingCompleted,
+    missingFields: full?.missingFields,
   }
 }
 export function errorMessage(error: unknown) { return error instanceof Error ? error.message : 'Не удалось выполнить действие. Повторите попытку.' }

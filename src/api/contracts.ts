@@ -39,10 +39,13 @@ export interface ProfileDto {
   photos: string[]
   goals: string[]
   gender: string | null
+  visible?: boolean
+  onboardingCompleted?: boolean
+  missingFields?: string[]
 }
 
 export type ProfileUpdate = Omit<ProfileDto, 'id' | 'username' | 'lastSeenAt' | 'age'>
-export interface RegisterRequest { username: string; password: string; displayName?: string; birthDate?: string | null; birthTime?: string | null; birthCity?: string | null }
+export interface RegisterRequest { username: string; password: string; email: string; displayName?: string; birthDate?: string | null; birthTime?: string | null; birthCity?: string | null }
 export interface LoginRequest { username: string; password: string }
 export interface AuthResponse { accessToken: string; refreshToken: string; accessTokenExpiresAt: string; user: AccountDto }
 export interface LikeResult { targetUserId: string; isMatch: boolean; conversationId: string | null }
@@ -77,6 +80,7 @@ export interface PaymentDto { id: string; userId: string; amount: number; curren
 export interface GatewayUser {
   id: string
   username: string
+  email?: string | null
   zodiacSign: string
   alias?: string
   natalChart?: NatalChartDto | null
@@ -111,6 +115,8 @@ export interface GatewayMyProfile {
   birthDate: string | null
   birthTime: string | null
   birthCity: string | null
+  onboardingCompleted?: boolean
+  missingFields?: string[]
 }
 
 export interface GatewayConversation {

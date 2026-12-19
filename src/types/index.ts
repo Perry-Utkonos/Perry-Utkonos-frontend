@@ -11,6 +11,9 @@ export interface User {
   photos: string[]
   goals: string[]
   online?: boolean
+  visible?: boolean
+  onboardingCompleted?: boolean
+  missingFields?: string[]
 }
 
 export interface Message {

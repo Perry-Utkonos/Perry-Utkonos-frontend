@@ -12,7 +12,7 @@ export default function AuthPage() {
     const values = new FormData(event.currentTarget)
     setBusy(true); setError(null)
     try {
-      if (register) await api.register({ username: String(values.get('username')).trim(), password: String(values.get('password')), displayName: String(values.get('displayName')).trim(), birthDate: String(values.get('birthDate') || '') || null, birthTime: String(values.get('birthTime') || '') || null, birthCity: String(values.get('birthCity') || '').trim() || null })
+      if (register) await api.register({ username: String(values.get('username')).trim(), password: String(values.get('password')), email: String(values.get('email')).trim(), displayName: String(values.get('displayName')).trim(), birthDate: String(values.get('birthDate') || '') || null, birthTime: String(values.get('birthTime') || '') || null, birthCity: String(values.get('birthCity') || '').trim() || null })
       else await api.login({ username: String(values.get('login')).trim(), password: String(values.get('password')) })
     } catch (cause) { setError(errorMessage(cause)) } finally { setBusy(false) }
   }
@@ -31,10 +31,11 @@ export default function AuthPage() {
         {register ? <>
           <label>Имя<input name="displayName" autoComplete="name" maxLength={80} required disabled={busy} /></label>
           <label>Логин<input name="username" autoComplete="username" minLength={3} maxLength={32} pattern="[A-Za-z0-9_]+" title="3–32 латинские буквы, цифры и подчёркивание" required disabled={busy} /></label>
-          <label>Дата рождения<input name="birthDate" type="date" autoComplete="bday" disabled={busy} /><small>Понадобится для натальной карты, совместимости и расклада Таро.</small></label>
+          <label>Почта<input name="email" type="email" autoComplete="email" required disabled={busy} /></label>
+          <label>Дата рождения<input name="birthDate" type="date" autoComplete="bday" required disabled={busy} /><small>С 18 лет. Понадобится для натальной карты, совместимости и расклада Таро.</small></label>
           <label>Время рождения<input name="birthTime" type="time" disabled={busy} /><small>Если знаете — поможет точнее рассчитать натальную карту.</small></label>
           <label>Город рождения<input name="birthCity" maxLength={120} autoComplete="address-level2" disabled={busy} /></label>
-        </> : <label>Логин<input name="login" autoComplete="username" required disabled={busy} /></label>}
+        </> : <label>Логин или почта<input name="login" autoComplete="username" required disabled={busy} /></label>}
         <label>Пароль<input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 8 : 1} required disabled={busy} /></label>
         {error && <p className="api-error" role="alert">{error}</p>}
         <button className="button button-primary button-wide" disabled={busy}>{busy ? 'Подождите…' : register ? 'Создать аккаунт' : 'Войти'}</button>

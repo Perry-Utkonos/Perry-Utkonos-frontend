@@ -52,7 +52,7 @@ export default function FeedPage({ users: profiles, selectedUserId, onSelectUser
         <h1>Анкеты</h1>
         <button className="icon-button" onClick={onRefresh} disabled={busy} aria-label="Обновить анкеты"><RefreshCw size={18} /></button>
       </header>
-      {profileIncomplete && <p className="api-notice feed-onboarding"><Link to="/me">Заполните свою анкету — расскажите о себе и добавьте фотографию.</Link></p>}
+      {profileIncomplete && <p className="api-notice feed-onboarding"><Link to="/me">Заполните и опубликуйте свою анкету — расскажите о себе, добавьте фото и укажите пол.</Link></p>}
       {!activeUser ? <PageState title={hasMore ? 'В этой подборке больше нет анкет' : 'Вы посмотрели все анкеты'} message={hasMore ? 'Загрузите следующую подборку, чтобы продолжить знакомство.' : 'Новые знакомства появятся здесь, когда зарегистрируются другие участники.'} /> : <ProfileCard
         key={activeUser.id}
         user={activeUser}
