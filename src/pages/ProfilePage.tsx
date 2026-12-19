@@ -7,8 +7,14 @@ import { useAuth } from '../auth/AuthContext'
 import { api } from '../api'
 import { errorMessage, toUser } from '../api/profiles'
 
+const SIGN_NAMES: Record<string, string> = {
+  aries: 'Овен', taurus: 'Телец', gemini: 'Близнецы', cancer: 'Рак', leo: 'Лев', virgo: 'Дева',
+  libra: 'Весы', scorpio: 'Скорпион', sagittarius: 'Стрелец', capricorn: 'Козерог', aquarius: 'Водолей', pisces: 'Рыбы',
+}
+const signName = (sign: string | null | undefined) => sign ? (SIGN_NAMES[sign.toLowerCase()] ?? sign) : '—'
+
 export default function ProfilePage() {
-  const { profile, updateProfile, logout } = useAuth()
+  const { profile, session, updateProfile, logout } = useAuth()
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -36,6 +42,11 @@ export default function ProfilePage() {
         <p className="own-bio">{me.bio || 'Расскажите о себе, чтобы начать знакомство.'}</p>
         <div className="interest-list detail-interests">{me.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>
         {me.sign && <div className="profile-zodiac">✧ {me.sign}</div>}
+        {session?.user.natalChart && <div className="natal-chart">
+          <h3>Натальная карта</h3>
+          <p>Солнце: {signName(session.user.natalChart.sunSign)} · Луна: {signName(session.user.natalChart.moonSign)}{session.user.natalChart.ascendantSign ? ` · Асцендент: ${signName(session.user.natalChart.ascendantSign)}` : ''}</p>
+          {session.user.natalChart.approximate && <small>Расчёт приблизительный: для точной карты нужны время и координаты рождения.</small>}
+        </div>}
       </div>
       {saved && <p className="saved-notice" role="status">Анкета сохранена.</p>}
       <div className="account-actions"><button className="button button-subtle" onClick={() => setEditing(true)}>Редактировать анкету</button><button className="text-button" onClick={logout}>Выйти</button></div>

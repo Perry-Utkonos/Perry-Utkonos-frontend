@@ -21,7 +21,7 @@ const session = (suffix = 'old', expired = false) => ({
 const gatewayAuth = (suffix = 'login', expires = new Date(Date.now() + 3_600_000).toISOString()) => ({
   accessToken: `access-${suffix}`, refreshToken: `refresh-${suffix}`,
   expiresAt: expires, refreshExpiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-  user: { id: 'user-1', username: 'rodik', zodiacSign: '' },
+  user: { id: 'user-1', username: 'rodik', zodiacSign: '', natalChart: { sunSign: 'aries', moonSign: 'leo', ascendantSign: 'libra', planets: [], birthUtc: '1995-05-15T09:30:00Z', approximate: false } },
 })
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } })
 const deferred = () => {
@@ -69,6 +69,7 @@ test('login uses the new HTTP contract and maps expiresAt/user fields', async (t
   assert.equal(result.accessTokenExpiresAt, authPayload.expiresAt)
   assert.equal(result.user.id, 'user-1')
   assert.equal(result.user.username, 'rodik')
+  assert.equal(result.user.natalChart?.sunSign, 'aries')
   assert.equal(notifications, 1)
   unsubscribe()
   client.setSession(null)
@@ -82,9 +83,9 @@ test('register sends username/password/birthDate and maps the backend auth paylo
     requests.push({ url, body: JSON.parse(options.body) })
     return json(gatewayAuth('new'))
   } })
-  const result = await client.register({ username: 'new_user', password: 'password123', displayName: 'Анна', birthDate: '2000-09-10' })
+  const result = await client.register({ username: 'new_user', password: 'password123', displayName: 'Анна', birthDate: '2000-09-10', birthTime: '12:30', birthCity: 'Москва' })
   assert.equal(requests[0].url, '/api/auth/register')
-  assert.deepEqual(requests[0].body, { username: 'new_user', password: 'password123', birthDate: '2000-09-10', birthCity: null })
+  assert.deepEqual(requests[0].body, { username: 'new_user', password: 'password123', birthDate: '2000-09-10', birthTime: '12:30', birthCity: 'Москва' })
   assert.equal(result.accessToken, 'access-new')
   assert.deepEqual(gateway.calls[0], { type: 'profiles.update', payload: { displayName: 'Анна' } })
 })

@@ -1,3 +1,19 @@
+export interface PlanetPositionDto {
+  body: string
+  longitude: number
+  sign: string
+  retrograde: boolean
+}
+
+export interface NatalChartDto {
+  sunSign: string
+  moonSign: string | null
+  ascendantSign: string | null
+  planets: PlanetPositionDto[]
+  birthUtc: string
+  approximate: boolean
+}
+
 export interface AccountDto {
   id: string
   username: string
@@ -5,6 +21,7 @@ export interface AccountDto {
   displayName: string | null
   avatarUrl: string | null
   lastSeenAt: string | null
+  natalChart?: NatalChartDto | null
 }
 
 export interface ProfileDto {
@@ -25,7 +42,7 @@ export interface ProfileDto {
 }
 
 export type ProfileUpdate = Omit<ProfileDto, 'id' | 'username' | 'lastSeenAt' | 'age'>
-export interface RegisterRequest { username: string; password: string; displayName?: string; birthDate?: string | null; birthCity?: string | null }
+export interface RegisterRequest { username: string; password: string; displayName?: string; birthDate?: string | null; birthTime?: string | null; birthCity?: string | null }
 export interface LoginRequest { username: string; password: string }
 export interface AuthResponse { accessToken: string; refreshToken: string; accessTokenExpiresAt: string; user: AccountDto }
 export interface LikeResult { targetUserId: string; isMatch: boolean; conversationId: string | null }
@@ -62,6 +79,7 @@ export interface GatewayUser {
   username: string
   zodiacSign: string
   alias?: string
+  natalChart?: NatalChartDto | null
 }
 
 export interface GatewayAuthResult {

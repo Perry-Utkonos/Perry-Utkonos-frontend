@@ -236,6 +236,7 @@ function mapAuth(result: GatewayAuthResult): AuthResponse {
       displayName: result.user.username,
       avatarUrl: null,
       lastSeenAt: null,
+      natalChart: result.user.natalChart ?? null,
     },
   }
 }
@@ -423,6 +424,7 @@ export class ApiClient {
       username: body.username,
       password: body.password,
       birthDate: body.birthDate || null,
+      birthTime: body.birthTime || null,
       birthCity: body.birthCity || null,
     }
     const result = await this.request<GatewayAuthResult>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }, false)
