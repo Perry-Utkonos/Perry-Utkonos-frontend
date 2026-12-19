@@ -1,7 +1,7 @@
 import { ApiClient, ApiError, type GatewayConnectionState } from './client'
 import type {
   AuthResponse, CompatibilityReport, ConversationDto, GatewayLikes, GatewayMessage, GatewayMyProfile,
-  GatewayProfileCard, GatewayProfileUpdate, MessageDto, PaymentDto, ProfileDto, TarotReadingDto,
+  GatewayProfileCard, GatewayProfileUpdate, MediaUploadResult, MessageDto, PaymentDto, ProfileDto, TarotReadingDto,
 } from './contracts'
 import { me, users } from '../data/users'
 import { chatPreviews, initialMessages } from '../data/chats'
@@ -76,6 +76,11 @@ export class LocalDemoClient extends ApiClient {
   override connectionState() { return 'connected' as const }
   override onConnection(_listener: (state: GatewayConnectionState) => void) { return () => undefined }
   override onGatewayEvent<T = unknown>(_type: string, _handler: (payload: T) => void) { return () => undefined }
+
+  override async uploadMedia(file: File): Promise<MediaUploadResult> {
+    const url = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : `data:${file.type || 'image/png'};base64,`
+    return { url, size: file.size, contentType: file.type || 'image/png' }
+  }
 
   private peer(id: string) {
     const profile = this.profilesById.get(id)

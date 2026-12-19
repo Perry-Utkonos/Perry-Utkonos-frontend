@@ -1,7 +1,7 @@
 import type {
   AccountDto, AuthResponse, CompatibilityReport, ConversationDto, GatewayAuthResult, GatewayConversation,
   GatewayLikes, GatewayMatch, GatewayMessage, GatewayMyProfile, GatewayProfileCard, GatewayRead, LikeResult,
-  LoginRequest, MessageDto, MessagePage, PaymentDto, ProfileDto, ProfileUpdate, RecommendationDto,
+  LoginRequest, MediaUploadResult, MessageDto, MessagePage, PaymentDto, ProfileDto, ProfileUpdate, RecommendationDto,
   RegisterRequest, TarotReadingDto,
 } from './contracts'
 
@@ -577,6 +577,12 @@ export class ApiClient {
 
   recommendations(_signal?: AbortSignal) {
     return this.gatewayRequest<RecommendationDto[]>('recommendations.daily', {})
+  }
+
+  async uploadMedia(file: File): Promise<MediaUploadResult> {
+    const form = new FormData()
+    form.append('file', file, file.name)
+    return this.request<MediaUploadResult>('/media/upload', { method: 'POST', body: form })
   }
 
   async payments(): Promise<PaymentDto[]> { return [] }

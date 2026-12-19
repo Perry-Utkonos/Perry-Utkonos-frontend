@@ -90,6 +90,27 @@ test('register sends username/password/birthDate and maps the backend auth paylo
   assert.deepEqual(gateway.calls[0], { type: 'profiles.update', payload: { displayName: 'Анна' } })
 })
 
+test('media upload sends multipart file and returns image URL', async () => {
+  let captured = null
+  const client = new ApiClient({
+    storage: null,
+    gateway: fakeGateway(),
+    fetch: async (url, options) => {
+      captured = { url, options }
+      return json({ url: '/images/test.png', size: 3, contentType: 'image/png' })
+    }
+  })
+  client.setSession(session())
+  const file = new File([new Uint8Array([1, 2, 3])], 'pixel.png', { type: 'image/png' })
+  const result = await client.uploadMedia(file)
+  assert.equal(result.url, '/images/test.png')
+  assert.equal(captured.url, '/api/media/upload')
+  assert.equal(captured.options.method, 'POST')
+  assert.equal(captured.options.headers.get('Authorization'), 'Bearer access-old')
+  assert.equal(captured.options.headers.has('Content-Type'), false)
+  assert.ok(captured.options.body instanceof FormData)
+})
+
 test('gateway commands use new payloads and map profiles, likes, conversations and messages', async () => {
   const card = {
     id: 'peer-1', username: 'peer', displayName: 'Пир', bio: 'bio', city: 'Москва', photos: ['https://x/1.jpg'],

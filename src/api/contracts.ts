@@ -225,6 +225,12 @@ export interface CompatibilityReport {
   }
 }
 
+export interface MediaUploadResult {
+  url: string
+  size: number
+  contentType: string
+}
+
 export interface GatewayEventMap {
   'chat.message.sent': { eventId: string; message: GatewayMessage }
   'matching.created': { matchId: string; peerId: string; conversationId: string }
