@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target, changeOrigin: true },
         '/auth': { target, changeOrigin: true },
+        '/images': { target, changeOrigin: true },
         // Keep the browser Host header so the API's WebSocket Origin check matches.
         '/ws': { target, ws: true, changeOrigin: false },
       },
