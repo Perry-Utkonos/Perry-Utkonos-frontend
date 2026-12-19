@@ -16,36 +16,27 @@ services:
       retries: 20
     restart: unless-stopped
 
-  redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
-    restart: unless-stopped
-
   api:
     build:
       context: ./.tmp/runtime/backend
-      dockerfile: src/ChatApp.Api/Dockerfile
+      dockerfile: Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
-      Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics: Warning
-      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=fate;Username=fate;Password=${POSTGRES_PASSWORD:?Run node integration/prepare.mjs first}
-      ConnectionStrings__Redis: redis:6379
-      Jwt__Issuer: chatapp
-      Jwt__Audience: chatapp-clients
-      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Run node integration/prepare.mjs first}
-      Database__ApplyMigrations: "true"
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+      Auth__Enabled: "true"
+      Auth__Jwt__Issuer: perry-api
+      Auth__Jwt__Audience: perry-api
+      Auth__Jwt__SigningKey: ${JWT_SIGNING_KEY:?Run node integration/prepare.mjs first}
+      ConnectionStrings__Auth: Host=postgres;Port=5432;Database=fate;Username=fate;Password=${POSTGRES_PASSWORD:?Run node integration/prepare.mjs first}
+      ConnectionStrings__Chat: Host=postgres;Port=5432;Database=fate;Username=fate;Password=${POSTGRES_PASSWORD:?Run node integration/prepare.mjs first}
+      Chat__Enabled: "true"
+      Social__Enabled: "true"
+      Scrapper__Enabled: "false"
+      Recommendations__Enabled: "false"
+      Database__ApplySchema: "true"
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     restart: unless-stopped
 
@@ -61,10 +52,9 @@ services:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ && wget -q -O /dev/null http://127.0.0.1/api/health"]
       interval: 10s
       timeout: 3s
-      retries: 10
+      retries: 15
       start_period: 30s
     restart: unless-stopped
 
 volumes:
   postgres_data:
-  redis_data:

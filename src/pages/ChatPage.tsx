@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, Check, CheckCheck, Send, Sparkles } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
+import TarotModal from '../components/TarotModal'
 import PageState from '../components/PageState'
 import type { ChatsState } from '../hooks/useChats'
 import type { User } from '../types'
@@ -17,6 +18,7 @@ export default function ChatPage({ me, chats }: { me: User; chats: ChatsState })
   const [error, setError] = useState<string | null>(null)
   const [clock, setClock] = useState(Date.now())
   const [visible, setVisible] = useState(!document.hidden)
+  const [tarotOpen, setTarotOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const attempt = useRef<{ id: string; text: string; conversation: string } | null>(null)
   const typingSentAt = useRef(0)
@@ -53,7 +55,7 @@ export default function ChatPage({ me, chats }: { me: User; chats: ChatsState })
   if (!conversation) return <section className="page chat-page"><button className="text-button" onClick={() => navigate('/chats')}>К чатам</button><PageState title={chats.loading ? 'Загружаем диалог…' : 'Диалог недоступен'} message={chats.error || 'Откройте переписку из списка чатов.'} retry={chats.error ? () => { void chats.refresh() } : undefined} /></section>
   const peer = conversation.peer
   return <section className="page chat-page">
-    <header className="chat-header"><button className="icon-button" onClick={() => navigate('/chats')} aria-label="К чатам"><ArrowLeft size={20} /></button><Avatar src={peer.avatarUrl} /><div><strong>{peer.displayName || peer.username}</strong><small>{chats.connectionState === 'connected' ? 'Чат подключён' : 'Подключаемся…'}</small></div><Link to={`/compatibility/${peer.id}`} className="chat-compat" aria-label="Посмотреть совместимость"><Sparkles size={18} /><span>Совместимость</span></Link></header>
+    <header className="chat-header"><button className="icon-button" onClick={() => navigate('/chats')} aria-label="К чатам"><ArrowLeft size={20} /></button><Avatar src={peer.avatarUrl} /><div><strong>{peer.displayName || peer.username}</strong><small>{chats.connectionState === 'connected' ? 'Чат подключён' : 'Подключаемся…'}</small></div><div className="chat-header-actions"><Link to={`/compatibility/${peer.id}`} className="chat-compat" aria-label="Посмотреть совместимость"><Sparkles size={18} /><span>Совместимость</span></Link><button type="button" className="chat-compat chat-tarot" onClick={() => setTarotOpen(true)} aria-label="Сделать расклад Таро"><Sparkles size={18} /><span>Таро</span></button></div></header>
     {chats.connectionState !== 'connected' && <p className="chat-status" role="status">Связь потеряна. Восстанавливаем подключение…</p>}
     <div className="messages" ref={container} aria-live="polite" aria-label="Сообщения">
       {chats.hasMore[id] && <button className="button button-subtle load-history" disabled={chats.historyLoading[id]} onClick={async () => {
@@ -77,6 +79,7 @@ export default function ChatPage({ me, chats }: { me: User; chats: ChatsState })
     <form className="message-composer" onSubmit={submit}><input value={text} disabled={sending} onChange={(event) => {
       setText(event.target.value)
       if (Date.now() - typingSentAt.current > 1500) { chats.typing(id); typingSentAt.current = Date.now() }
-    }} placeholder="Написать сообщение…" aria-label="Сообщение" maxLength={8000} /><button type="submit" aria-label={sending ? 'Отправляем сообщение' : 'Отправить сообщение'} disabled={!text.trim() || sending || chats.connectionState !== 'connected'}><Send size={18} /></button></form>
+    }} placeholder="Написать сообщение…" aria-label="Сообщение" maxLength={4000} /><button type="submit" aria-label={sending ? 'Отправляем сообщение' : 'Отправить сообщение'} disabled={!text.trim() || sending || chats.connectionState !== 'connected'}><Send size={18} /></button></form>
+    {tarotOpen && <TarotModal conversationId={id} peerName={peer.displayName || peer.username || 'собеседником'} onClose={() => setTarotOpen(false)} />}
   </section>
 }

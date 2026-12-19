@@ -32,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [userId, revision])
 
-  return <AuthContext.Provider value={{ session, profile, loading, error, reload, updateProfile: (next) => { if (next.id === api.getSession()?.user.id) setProfile(next) }, logout: () => api.setSession(null) }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ session, profile, loading, error, reload, updateProfile: (next) => { if (next.id === api.getSession()?.user.id) setProfile(next) }, logout: () => { void api.logout() } }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

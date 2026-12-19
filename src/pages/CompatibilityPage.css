@@ -23,3 +23,19 @@
 .zodiac-chips i { color: var(--primary); font-size: 14px; font-style: normal; }
 .reading-cta { margin-top: 17px; }
 .disclaimer { margin: 12px auto 0; color: #79727d; text-align: center; font-size: 9px; }
+
+.compat-static { margin-top: 10px; }
+.compat-retry { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.compat-spheres-body { flex: 1; min-width: 0; }
+.sphere-list { display: grid; gap: 8px; margin-top: 10px; }
+.sphere-row { display: grid; grid-template-columns: 74px 1fr 26px; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
+.sphere-track { height: 6px; overflow: hidden; border-radius: 99px; background: var(--line); }
+.sphere-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--accent)); }
+.sphere-row b { color: var(--text); font-size: 10px; text-align: right; }
+.compat-modules { display: grid; gap: 10px; margin-top: 17px; }
+.compat-modules h3 { margin: 0 0 2px; font: 700 13px Manrope, sans-serif; }
+.compat-module-row { padding: 13px 15px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); }
+.compat-module-row > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.compat-module-row strong { font-size: 12px; }
+.compat-module-row span { color: var(--accent); font-size: 11px; font-weight: 700; }
+.compat-module-row p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }

@@ -20,6 +20,7 @@ interface FeedPageProps {
   selectedUserId: string
   onSelectUser: (userId: string) => void
   onLike: (user: User) => Promise<void>
+  onSkip?: (user: User) => void
   busy?: boolean
   onRefresh?: () => void
   profileIncomplete?: boolean
@@ -29,7 +30,7 @@ interface FeedPageProps {
   onLoadMore?: () => Promise<void>
 }
 
-export default function FeedPage({ users: profiles, selectedUserId, onSelectUser, onLike, busy, onRefresh, profileIncomplete, hasMore, loadingMore, loadMoreError, onLoadMore }: FeedPageProps) {
+export default function FeedPage({ users: profiles, selectedUserId, onSelectUser, onLike, onSkip, busy, onRefresh, profileIncomplete, hasMore, loadingMore, loadMoreError, onLoadMore }: FeedPageProps) {
   const navigate = useNavigate()
   const selectedIndex = profiles.findIndex((profile) => profile.id === selectedUserId)
   const activeIndex = selectedIndex >= 0 ? selectedIndex : 0
@@ -59,7 +60,7 @@ export default function FeedPage({ users: profiles, selectedUserId, onSelectUser
           onSelectUser(activeUser.id)
           navigate(`/profile/${activeUser.id}`)
         }}
-        onSkip={next}
+        onSkip={() => onSkip?.(activeUser)}
         disabled={busy}
         onLike={async () => {
           await onLike(activeUser)

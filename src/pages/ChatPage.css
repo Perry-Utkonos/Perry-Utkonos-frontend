@@ -21,3 +21,7 @@
 .message-composer input::placeholder { color: #827b86; }
 .message-composer button { display: grid; width: 39px; height: 39px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 13px; background: var(--primary); color: white; cursor: pointer; transition: .2s; }
 .message-composer button:hover:not(:disabled) { background: #9569a1; transform: scale(1.04); }
+.chat-header-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.chat-tarot { border: 0; background: none; cursor: pointer; padding: 0; }
+.chat-header .chat-tarot { color: #cbb2ed; }
+@media (max-width: 430px) { .chat-header-actions { gap: 7px; } .chat-header-actions .chat-compat span { display: none; } }

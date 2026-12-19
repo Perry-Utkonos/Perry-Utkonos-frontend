@@ -11,3 +11,6 @@
 .compat-photos img, .compat-photos > span { border-color: var(--page-bg); }
 .compat-photos > span { background: var(--primary); }
 .compat-photos .centaur-icon { width: 20px; height: 20px; }
+.compat-module-row { background: var(--surface); border-color: var(--line); color: var(--text); }
+.compat-module-row span { color: var(--accent); }
+.compat-spheres .sphere-track { background: var(--line); }

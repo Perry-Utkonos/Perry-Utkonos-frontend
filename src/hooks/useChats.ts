@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr'
-import { api, demo, hubUrl } from '../api'
-import type { ConversationDto, MessageDto } from '../api/contracts'
+import { api, demo } from '../api'
+import { mapGatewayMessage } from '../api/client'
+import type { ConversationDto, GatewayMessage, MessageDto } from '../api/contracts'
 import { errorMessage } from '../api/profiles'
 import { fetchCatchup, mergeMessages } from './chatMessages'
 
@@ -14,16 +14,15 @@ export function useChats(userId: string) {
   const [historyLoading, setHistoryLoading] = useState<Record<string, boolean>>({})
   const [hasMore, setHasMore] = useState<Record<string, boolean>>({})
   const [connectionState, setConnectionState] = useState('connecting')
-  const [typingUntil, setTypingUntil] = useState<Record<string, number>>({})
+  const [typingUntil] = useState<Record<string, number>>({})
   const [readReceipts, setReadReceipts] = useState<Record<string, number>>({})
-  const hub = useRef<HubConnection | null>(null)
   const messageCache = useRef<Record<string, MessageDto[]>>({})
   const alive = useRef(true)
   const listRevision = useRef(0)
   const cursors = useRef<Record<string, number | null>>({})
   const requested = useRef(new Set<string>())
   const historyRequests = useRef(new Set<string>())
-  // A live event may be ahead of missed history. Only REST catchup advances this cursor.
+  // A live event may be ahead of missed history. Only REST/gateway catchup advances this cursor.
   const syncedSeq = useRef<Record<string, number>>({})
   const pendingHistory = useRef(new Set<string>())
 
@@ -42,6 +41,15 @@ export function useChats(userId: string) {
     messageCache.current = next
     setMessages(next)
   }, [])
+
+  const loadReads = useCallback(async (id: string) => {
+    try {
+      const reads = await api.reads(id)
+      if (!alive.current) return
+      const peerRead = reads.filter((item) => item.userId !== userId).reduce((max, item) => Math.max(max, item.sequence), 0)
+      if (peerRead > 0) setReadReceipts((current) => ({ ...current, [id]: Math.max(current[id] ?? 0, peerRead) }))
+    } catch { /* read receipts are auxiliary */ }
+  }, [userId])
 
   const loadHistory = useCallback(async (id: string, older = false) => {
     const key = `${id}:${older ? 'older' : 'latest'}`
@@ -64,6 +72,7 @@ export function useChats(userId: string) {
         cursors.current[id] = page.nextCursor
         setHasMore((current) => ({ ...current, [id]: page.hasMore }))
       }
+      void loadReads(id)
     } catch (cause) { if (alive.current) setHistoryErrors((current) => ({ ...current, [id]: errorMessage(cause) })) }
     finally {
       historyRequests.current.delete(key)
@@ -75,7 +84,7 @@ export function useChats(userId: string) {
       messageCache.current = next
       setMessages(next)
     }
-  }, [])
+  }, [loadReads])
 
   useEffect(() => {
     alive.current = true
@@ -85,83 +94,52 @@ export function useChats(userId: string) {
       return () => { alive.current = false }
     }
     let disposed = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const connection = new HubConnectionBuilder()
-      .withUrl(hubUrl, { accessTokenFactory: () => api.getAccessToken() })
-      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (context) => Math.min(30_000, 1_000 * 2 ** Math.min(context.previousRetryCount, 5)) })
-      .configureLogging(LogLevel.Warning).build()
-    hub.current = connection
-    connection.on('ReceiveMessage', (message: MessageDto) => { if (!disposed) { receive(message); void refresh() } })
-    connection.on('UserTyping', (id: string, senderId: string) => { if (!disposed && senderId !== userId) setTypingUntil((current) => ({ ...current, [id]: Date.now() + 3000 })) })
-    connection.on('ReadReceipt', (id: string, readerId: string, seq: number) => {
-      if (!disposed && readerId !== userId) setReadReceipts((current) => ({ ...current, [id]: Math.max(current[id] ?? 0, seq) }))
-    })
-    connection.onreconnecting(() => { if (!disposed) setConnectionState('reconnecting') })
-    connection.onreconnected(() => {
+    const offConnection = api.onConnection((state) => {
       if (disposed) return
-      setConnectionState('connected')
-      void refresh()
-      requested.current.forEach((id) => { void loadHistory(id) })
-    })
-    connection.onclose(() => { if (!disposed) { setConnectionState('disconnected'); timer = setTimeout(start, 3000) } })
-    async function start() {
-      if (disposed || connection.state !== HubConnectionState.Disconnected) return
-      try {
-        await connection.start()
-        if (disposed) { await connection.stop(); return }
-        setConnectionState('connected')
+      setConnectionState(state)
+      if (state === 'connected') {
         void refresh()
         requested.current.forEach((id) => { void loadHistory(id) })
-      } catch {
-        if (!disposed) { setConnectionState('disconnected'); timer = setTimeout(start, 3000) }
       }
-    }
+    })
+    const offMessage = api.onGatewayEvent<{ eventId: string; message: GatewayMessage }>('chat.message.sent', (payload) => {
+      if (disposed || !payload?.message) return
+      receive(mapGatewayMessage(payload.message))
+      void refresh()
+    })
+    const offMatch = api.onGatewayEvent('matching.created', () => { if (!disposed) void refresh() })
+    const offEnded = api.onGatewayEvent('matching.ended', () => { if (!disposed) void refresh() })
+    setConnectionState(api.connectionState())
     void refresh()
-    void start()
     const onFocus = () => {
       if (disposed || document.hidden) return
       void refresh()
-      requested.current.forEach((id) => { void loadHistory(id) })
+      requested.current.forEach((id) => { void loadHistory(id); void loadReads(id) })
     }
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onFocus)
     return () => {
       disposed = true; alive.current = false
-      if (timer) clearTimeout(timer)
+      offConnection(); offMessage(); offMatch(); offEnded()
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onFocus)
-      hub.current = null
-      void connection.stop()
     }
-  }, [userId, receive, refresh, loadHistory])
+  }, [userId, receive, refresh, loadHistory, loadReads])
 
   async function sendMessage(id: string, text: string, clientMessageId: string) {
-    if (demo) {
-      receive(await demo.sendMessage(id, text, clientMessageId))
-      await refresh()
-      return
-    }
-    if (hub.current?.state !== HubConnectionState.Connected) throw new Error('Связь с чатом потеряна. Дождитесь подключения и повторите отправку.')
-    const message = await hub.current.invoke<MessageDto>('SendMessage', id, clientMessageId, text)
+    const message = await api.sendMessage(id, text, clientMessageId)
     receive(message)
     await refresh()
   }
   const markRead = useCallback(async (id: string, seq: number) => {
-    if (demo) {
-      await demo.markRead(id, seq)
-      await refresh()
-      return true
-    }
-    if (hub.current?.state !== HubConnectionState.Connected || seq <= 0) return false
+    if (seq <= 0) return false
     try {
-      await hub.current.invoke('MarkRead', id, seq)
+      await api.markRead(id, seq)
       if (alive.current) setConversations((current) => current.map((item) => item.id === id && seq >= item.lastSeq ? { ...item, unreadCount: 0 } : item))
       return true
     } catch { return false }
   }, [])
-  const typing = useCallback((id: string) => {
-    if (hub.current?.state === HubConnectionState.Connected) void hub.current.invoke('Typing', id).catch(() => undefined)
-  }, [])
+  const typing = useCallback((_id: string) => undefined, [])
 
   return { conversations, messages, loading, error, refresh, historyErrors, historyLoading, hasMore, loadHistory, sendMessage, markRead, typing, typingUntil, readReceipts, connectionState }
 }

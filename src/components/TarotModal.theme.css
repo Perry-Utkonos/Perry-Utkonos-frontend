@@ -1,0 +1,6 @@
+.tarot-modal { background: var(--page-bg); border-color: var(--line); color: var(--text); }
+.tarot-card, .tarot-interpretation { background: var(--surface); border-color: var(--line); }
+.tarot-card-mark, .tarot-sparkle { background: var(--primary); }
+.tarot-card small { color: var(--accent); }
+.tarot-note { color: var(--muted); }
+.tarot-form input { background: var(--surface); border-color: var(--line); color: var(--text); }

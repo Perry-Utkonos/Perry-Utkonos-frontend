@@ -11,3 +11,4 @@
 .message-composer input::placeholder { color: var(--muted); }
 .message-composer button { background: var(--primary); color: var(--on-primary); }
 :root[data-theme='cream'] .chat-header small { color: var(--accent); }
+.chat-header-actions .chat-compat { color: var(--accent); }

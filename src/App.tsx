@@ -35,15 +35,24 @@ function ConnectedApp({ me, theme, onThemeChange }: { me: User; theme: 'purple' 
     try {
       const result = await api.like(user.id)
       people.setLiked((current) => [...new Set([...current, user.id])])
-      if (result.isMatch && result.conversationId) { setMatch({ user, conversationId: result.conversationId }); void chats.refresh() }
+      people.remove(user.id)
+      if (result.isMatch && result.conversationId) {
+        await chats.refresh()
+        setMatch({ user, conversationId: result.conversationId })
+      }
     } catch (cause) { setLikeError(errorMessage(cause)); throw cause }
     finally { setLiking(false) }
+  }
+  async function pass(user: User) {
+    setLikeError(null)
+    try { await api.pass(user.id); people.remove(user.id) }
+    catch (cause) { setLikeError(errorMessage(cause)) }
   }
 
   return <AppRoutes
     me={me} people={people} chats={chats}
     match={match} onCloseMatch={() => setMatch(null)} liking={liking} likeError={likeError}
-    feedUserId={feedUserId} onSelectUser={setFeedUserId} onLike={like}
+    feedUserId={feedUserId} onSelectUser={setFeedUserId} onLike={like} onSkip={pass}
     theme={theme} onThemeChange={onThemeChange}
   />
 }

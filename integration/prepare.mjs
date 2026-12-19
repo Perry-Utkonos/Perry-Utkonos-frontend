@@ -7,45 +7,29 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const runtime = resolve(root, '.tmp/runtime')
 const backend = resolve(runtime, 'backend')
-const backendSha = 'bf8010db3b4256915dd0d05de93ea7fa29957e2e'
-const patch = resolve(root, 'integration/backend.patch')
+const backendRef = process.env.BACKEND_REF || 'feat/frontend-contracts'
 
-function git(args, cwd = root, allowFailure = false) {
+function git(args, cwd = root) {
   const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
   if (result.error) throw result.error
-  if (result.status !== 0 && !allowFailure) {
-    throw new Error(result.stderr.trim() || result.stdout.trim() || `git ${args[0]} failed`)
-  }
+  if (result.status !== 0) throw new Error(result.stderr.trim() || result.stdout.trim() || `git ${args[0]} failed`)
   return result
 }
 
 try {
-  if (!existsSync(patch)) throw new Error('Missing integration/backend.patch')
   mkdirSync(runtime, { recursive: true })
-
   if (!existsSync(backend)) {
-    console.log('Downloading the pinned backend source…')
+    console.log(`Downloading backend ${backendRef}…`)
     git(['clone', '--filter=blob:none', '--no-checkout',
       'https://github.com/Perry-Utkonos/Perry-Utkonos-backend.git', backend])
-    git(['fetch', '--depth', '1', 'origin', backendSha], backend)
-    git(['checkout', '--detach', backendSha], backend)
   }
-
-  if (!existsSync(resolve(backend, '.git'))) {
-    throw new Error(`${backend} exists but is not a Git checkout`)
+  if (!existsSync(resolve(backend, '.git'))) throw new Error(`${backend} exists but is not a Git checkout`)
+  if (git(['status', '--porcelain'], backend).stdout.trim()) {
+    throw new Error('The runtime backend checkout has local changes; local files were left untouched')
   }
-  if (git(['rev-parse', 'HEAD'], backend).stdout.trim() !== backendSha) {
-    throw new Error('The runtime backend checkout is at another commit; local files were left untouched')
-  }
-
-  if (git(['apply', '--check', patch], backend, true).status === 0) {
-    git(['apply', patch], backend)
-    console.log('Applied the backend integration patch.')
-  } else if (git(['apply', '--reverse', '--check', patch], backend, true).status === 0) {
-    console.log('The backend integration patch is already applied.')
-  } else {
-    throw new Error('The backend patch does not apply cleanly; local files were left untouched')
-  }
+  git(['fetch', '--depth', '1', 'origin', backendRef], backend)
+  git(['checkout', '--detach', 'FETCH_HEAD'], backend)
+  console.log(`Backend ready: ${git(['rev-parse', '--short', 'HEAD'], backend).stdout.trim()} (${backendRef})`)
 
   const envPath = resolve(runtime, 'compose.env')
   if (!existsSync(envPath)) {

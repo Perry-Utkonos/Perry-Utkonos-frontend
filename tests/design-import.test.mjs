@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
-execFileSync(process.execPath, [new URL('../design/build-import.mjs', import.meta.url).pathname.replace(/^\/(?=[A-Z]:)/, '')])
+execFileSync(process.execPath, [fileURLToPath(new URL('../design/build-import.mjs', import.meta.url))])
 const body = fs.readFileSync(new URL('../design/figma-import.generated.js', import.meta.url), 'utf8')
 const state = JSON.parse(fs.readFileSync(new URL('../design/figma-state.json', import.meta.url), 'utf8'))
 const fingerprint = body.match(/"fingerprint":"([a-f0-9]+)"/)[1]
